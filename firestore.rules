@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // GLOBALS & HELPERS
+    // -------------------------------------------------------------------------
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(authorId) {
+      return isSignedIn() && request.auth.uid == authorId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'divya.putcha326@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAllowedAuthor(authorId) {
+      return authorId == request.auth.uid || (isAdmin() && authorId == 'system');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // VALIDATION BLUEPRINTS
+    // -------------------------------------------------------------------------
+
+    function isValidNote(data) {
+      return data.keys().hasAll(['title', 'course', 'author', 'date', 'downloads', 'rating', 'category', 'authorId', 'fileName', 'fileUrl', 'createdAt']) &&
+             data.keys().size() >= 11 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.course is string && data.course.size() <= 20 &&
+             data.author is string && data.author.size() <= 100 &&
+             data.date is string &&
+             data.downloads is number &&
+             data.rating is number &&
+             data.category is string &&
+             isAllowedAuthor(data.authorId) &&
+             data.fileName is string &&
+             data.fileUrl is string &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidTeam(data) {
+      return data.keys().hasAll(['project', 'role', 'skills', 'postedBy', 'authorId', 'deadline', 'type', 'createdAt']) &&
+             data.keys().size() >= 8 &&
+             data.project is string && data.project.size() <= 500 &&
+             data.role is string && data.role.size() <= 100 &&
+             data.skills is list && data.skills.size() <= 20 &&
+             data.postedBy is string &&
+             isAllowedAuthor(data.authorId) &&
+             data.deadline is string &&
+             data.type is string &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['title', 'date', 'time', 'location', 'category', 'attendees', 'price', 'image', 'tags', 'createdAt']) &&
+             data.keys().size() >= 10 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidLostItem(data) {
+      return data.keys().hasAll(['title', 'category', 'location', 'date', 'status', 'postedBy', 'authorId', 'createdAt']) &&
+             data.keys().size() >= 8 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.status in ['Lost', 'Found'] &&
+             isAllowedAuthor(data.authorId) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['title', 'price', 'condition', 'seller', 'authorId', 'image', 'category', 'createdAt']) &&
+             data.keys().size() >= 8 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.price is number && data.price >= 0 &&
+             isAllowedAuthor(data.authorId) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidHackathon(data) {
+      return data.keys().hasAll(['title', 'organization', 'category', 'deadline', 'registrationUrl', 'image', 'createdAt']) &&
+             data.keys().size() >= 7 &&
+             data.title is string && data.organization is string &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['content', 'role', 'authorId', 'createdAt']) &&
+             data.keys().size() >= 4 &&
+             data.content is string &&
+             data.role in ['user', 'model'] &&
+             data.authorId == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll(['subject', 'category', 'priority', 'status', 'date', 'ref', 'authorId', 'createdAt']) &&
+             data.keys().size() >= 8 &&
+             data.subject is string && data.subject.size() <= 500 &&
+             data.priority in ['Low', 'Medium', 'High', 'Urgent'] &&
+             data.status in ['Pending', 'Under Review', 'In Progress', 'Resolved'] &&
+             data.authorId == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['bio', 'department', 'year', 'interests', 'gpa', 'credits', 'skills', 'updatedAt']) &&
+             data.keys().size() >= 8 &&
+             data.bio is string && data.bio.size() <= 1000 &&
+             data.skills is list && data.skills.size() <= 50 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['title', 'message', 'type', 'read', 'authorId', 'createdAt']) &&
+             data.keys().size() >= 6 &&
+             data.title is string &&
+             data.message is string &&
+             data.type in ['complaint', 'event', 'marketplace', 'system'] &&
+             data.read is bool &&
+             data.authorId is string &&
+             data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // COLLECTIONS
+    // -------------------------------------------------------------------------
+
+    match /profiles/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId) && isValidProfile(incoming());
+    }
+
+    match /notes/{noteId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidNote(incoming()) && isValidId(noteId);
+      allow update: if isSignedIn() && (
+        // Action: User Update
+        (isOwner(existing().authorId) && isValidNote(incoming()) && incoming().authorId == existing().authorId && 
+         incoming().createdAt == existing().createdAt) ||
+        // Action: Metadata Update (Downloads/Rating)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'rating'])) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin() || isOwner(existing().authorId);
+    }
+
+    match /teams/{teamId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidTeam(incoming()) && isValidId(teamId);
+      allow update: if isSignedIn() && isOwner(existing().authorId) && isValidTeam(incoming()) &&
+                    incoming().authorId == existing().authorId && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() || isOwner(existing().authorId);
+    }
+
+    match /events/{eventId} {
+      allow list: if true;
+      allow get: if true;
+      allow create, update, delete: if isAdmin() && isValidEvent(incoming());
+    }
+
+    match /lostItems/{itemId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidLostItem(incoming()) && isValidId(itemId);
+      allow update: if isSignedIn() && isOwner(existing().authorId) && isValidLostItem(incoming()) &&
+                    incoming().authorId == existing().authorId && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() || isOwner(existing().authorId);
+    }
+
+    match /products/{productId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidProduct(incoming()) && isValidId(productId);
+      allow update: if isSignedIn() && isOwner(existing().authorId) && isValidProduct(incoming()) &&
+                    incoming().authorId == existing().authorId && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() || isOwner(existing().authorId);
+    }
+
+    match /hackathons/{hackId} {
+      allow list, get: if true;
+      allow create, update, delete: if isAdmin() && isValidHackathon(incoming());
+    }
+
+    match /chats/{chatId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isSignedIn() && isOwner(resource.data.authorId);
+      allow create: if isSignedIn() && isValidChatMessage(incoming()) && isValidId(chatId);
+      allow delete: if isOwner(existing().authorId);
+    }
+
+    match /complaints/{complaintId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isAdmin() || isOwner(resource.data.authorId);
+      allow create: if isSignedIn() && isValidComplaint(incoming()) && isValidId(complaintId) &&
+                    incoming().status == 'Pending';
+      allow update: if isSignedIn() && (
+        // Action: Admin status update
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+        // Action: User description update (only if not resolved)
+        (isOwner(existing().authorId) && existing().status != 'Resolved' && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['description', 'subject', 'category', 'priority']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isOwner(resource.data.authorId);
+      allow create: if isSignedIn() && isValidNotification(incoming());
+      allow update: if isOwner(resource.data.authorId) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isOwner(resource.data.authorId);
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Remix: Remix: Remix: Remix: Remix: CampusConnect AI",
+  "description": "An AI-powered smart campus ecosystem for collaboration, academics, and student life.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "Educational notes shared by students",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "course": { "type": "string" },
+        "author": { "type": "string" },
+        "date": { "type": "string" },
+        "downloads": { "type": "number" },
+        "rating": { "type": "number" },
+        "category": { "type": "string" },
+        "authorId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "course", "author", "date", "downloads", "rating", "category", "authorId", "createdAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Team openings for projects and hackathons",
+      "type": "object",
+      "properties": {
+        "project": { "type": "string" },
+        "role": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "compatibility": { "type": "number" },
+        "postedBy": { "type": "string" },
+        "authorId": { "type": "string" },
+        "deadline": { "type": "string" },
+        "type": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["project", "role", "skills", "postedBy", "authorId", "deadline", "type", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Campus events and workshops",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "attendees": { "type": "number" },
+        "price": { "type": "string" },
+        "image": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "time", "location", "category", "attendees", "price", "image"]
+    },
+    "LostItem": {
+      "title": "LostItem",
+      "description": "Items lost or found on campus",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "location": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string", "enum": ["Lost", "Found"] },
+        "image": { "type": "string" },
+        "reward": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "description": { "type": "string" },
+        "postedBy": { "type": "string" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "location", "date", "status", "postedBy", "authorId", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Items for sale in the marketplace",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "condition": { "type": "string" },
+        "seller": { "type": "string" },
+        "authorId": { "type": "string" },
+        "image": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "price", "condition", "seller", "authorId", "image", "category", "createdAt"]
+    },
+    "Hackathon": {
+      "title": "Hackathon",
+      "description": "Hackathon listing from Unstop/Campus",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "organization": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "deadline": { "type": "string" },
+        "registrationUrl": { "type": "string" },
+        "image": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "isTrending": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "organization", "category", "deadline", "registrationUrl", "image", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AI Assistant chat history component",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["content", "role", "authorId", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Student complaints and support tickets",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "status": { "type": "string", "enum": ["Pending", "Under Review", "In Progress", "Resolved"] },
+        "date": { "type": "string" },
+        "updates": { "type": "number" },
+        "ref": { "type": "string" },
+        "description": { "type": "string" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "category", "priority", "status", "date", "ref", "authorId", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Extended user profile data",
+      "type": "object",
+      "properties": {
+        "bio": { "type": "string" },
+        "department": { "type": "string" },
+        "gpa": { "type": "string" },
+        "credits": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "skills": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] }
+            }
+          } 
+        }
+      }
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notifications for various events",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["complaint", "event", "marketplace", "system"] },
+        "read": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "message", "type", "read", "authorId"]
+    }
+  },
+  "firestore": {
+    "notes": { "schema": "Note", "description": "Collection of educational notes" },
+    "teams": { "schema": "Team", "description": "Collection of team openings" },
+    "events": { "schema": "Event", "description": "Collection of campus events" },
+    "lostItems": { "schema": "LostItem", "description": "Collection of lost and found items" },
+    "products": { "schema": "Product", "description": "Collection of marketplace products" },
+    "hackathons": { "schema": "Hackathon", "description": "Collection of hackathon listings" },
+    "chats": { "schema": "ChatMessage", "description": "Collection of AI chat history" },
+    "complaints": { "schema": "Complaint", "description": "Collection of student complaints" },
+    "profiles": { "schema": "UserProfile", "description": "Collection of user profiles keyed by UID" },
+    "notifications": { "schema": "Notification", "description": "Collection of user notifications" }
+  }
+}

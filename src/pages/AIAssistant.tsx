@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Send, Sparkles, User, Bot, Trash2, Command, Mic, Loader2 } from 'lucide-react';
+import { Send, Sparkles, User, Bot, Trash2, Command, Mic, Loader2, Brain, Cpu, Shield, Zap } from 'lucide-react';
 import { useStore } from '../contexts/StoreContext';
 import ReactMarkdown from 'react-markdown';
 
@@ -11,18 +11,132 @@ const quickPrompts = [
   "Summarize common campus events"
 ];
 
+export type ProcessingStage = 'idle' | 'initializing' | 'analyzing' | 'structuring' | 'streaming' | 'completed';
+
+interface AIThinkingIndicatorProps {
+  stage: ProcessingStage;
+}
+
+function AIThinkingIndicator({ stage }: AIThinkingIndicatorProps) {
+  const steps = [
+    { key: 'initializing', Icon: Shield, label: 'Warming up Gemini connection...', checked: ['analyzing', 'structuring', 'streaming', 'completed'].includes(stage), active: stage === 'initializing' },
+    { key: 'analyzing', Icon: Brain, label: 'Retrieving campus directory & schedule context...', checked: ['structuring', 'streaming', 'completed'].includes(stage), active: stage === 'analyzing' },
+    { key: 'structuring', Icon: Cpu, label: 'Formulating student success pointers...', checked: ['streaming', 'completed'].includes(stage), active: stage === 'structuring' },
+    { key: 'streaming', Icon: Zap, label: 'Broadcasting model knowledge stream...', checked: stage === 'completed', active: stage === 'streaming' },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, y: -10 }}
+      className="flex w-full justify-start select-none"
+    >
+      <div className="flex gap-4 max-w-[85%] items-start">
+        <div className="w-10 h-10 rounded-xl bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(34,211,238,0.15)] relative overflow-hidden">
+          <Bot size={20} className="relative z-10 animate-pulse text-brand-cyan" />
+          <motion.div
+            className="absolute inset-0 bg-brand-cyan/10"
+            animate={{
+              scale: [1, 1.4, 1],
+              opacity: [0.3, 0.6, 0.3],
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          />
+        </div>
+
+        <div className="flex flex-col items-start gap-2.5">
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-5 shadow-2xl max-w-sm backdrop-blur-md">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-cyan"></span>
+                </span>
+                <span className="text-[10px] font-bold font-mono text-brand-cyan uppercase tracking-wider">
+                  {stage === 'initializing' && 'Channel Handshake'}
+                  {stage === 'analyzing' && 'Cognitive Scan'}
+                  {stage === 'structuring' && 'Reasoning Alignment'}
+                  {stage === 'streaming' && 'Broadcast Active'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="w-1 h-1 bg-brand-cyan rounded-full animate-bounce [animation-delay:-0.3s]" />
+                <span className="w-1 h-1 bg-brand-cyan rounded-full animate-bounce [animation-delay:-0.15s]" />
+                <span className="w-1 h-1 bg-brand-cyan rounded-full animate-bounce" />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {steps.map((step) => (
+                <div key={step.key} className="flex items-center gap-3 text-xs leading-none">
+                  {step.checked ? (
+                    <motion.div
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0"
+                    >
+                      <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </motion.div>
+                  ) : step.active ? (
+                    <motion.div
+                      className="w-4 h-4 rounded-full border border-brand-cyan flex items-center justify-center shrink-0 relative"
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+                    >
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand-cyan" />
+                    </motion.div>
+                  ) : (
+                    <div className="w-4 h-4 rounded-full border border-white/10 flex items-center justify-center shrink-0">
+                      <div className="w-1 h-1 rounded-full bg-white/20" />
+                    </div>
+                  )}
+                  <step.Icon size={14} className={`${step.checked ? 'text-emerald-500/40' : step.active ? 'text-brand-cyan animate-pulse' : 'text-slate-600'} shrink-0`} />
+                  <span className={`transition-all duration-300 font-medium ${
+                    step.checked ? 'text-slate-500 font-normal line-through decoration-slate-600/50' :
+                    step.active ? 'text-brand-cyan' : 'text-slate-650'
+                  }`}>
+                    {step.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function AIAssistant() {
   const { chats, addChatMessage, clearChats } = useStore();
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState('');
+  const [processingStage, setProcessingStage] = useState<ProcessingStage>('idle');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const timersRef = useRef<NodeJS.Timeout[]>([]);
+
+  const clearPendingTimers = () => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => clearPendingTimers();
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [chats, isTyping, streamingMessage]);
+  }, [chats, isTyping, streamingMessage, processingStage]);
 
   const handleSend = async () => {
     if (!input.trim() || isTyping) return;
@@ -31,6 +145,19 @@ export default function AIAssistant() {
     setInput('');
     setIsTyping(true);
     setStreamingMessage('');
+    clearPendingTimers();
+    setProcessingStage('initializing');
+
+    // Progressive visual transitions
+    const t1 = setTimeout(() => {
+      setProcessingStage(prev => prev === 'initializing' ? 'analyzing' : prev);
+    }, 1200);
+
+    const t2 = setTimeout(() => {
+      setProcessingStage(prev => prev === 'analyzing' ? 'structuring' : prev);
+    }, 2500);
+
+    timersRef.current = [t1, t2];
 
     try {
       console.log('API request started:', { userText });
@@ -80,6 +207,7 @@ export default function AIAssistant() {
                   throw new Error(data.error);
                 }
                 if (data.text) {
+                  setProcessingStage('streaming');
                   fullContent += data.text;
                   setStreamingMessage(fullContent);
                 }
@@ -106,6 +234,8 @@ export default function AIAssistant() {
     } finally {
       setIsTyping(false);
       setStreamingMessage('');
+      setProcessingStage('idle');
+      clearPendingTimers();
     }
   };
 
@@ -209,9 +339,25 @@ export default function AIAssistant() {
                         <ReactMarkdown>{streamingMessage}</ReactMarkdown>
                       </div>
                     </div>
-                    <span className="text-[10px] text-brand-cyan mt-1.5 font-mono uppercase tracking-wider animate-pulse flex items-center gap-1.5">
-                      <Loader2 size={10} className="animate-spin" />
-                      Streaming response...
+                    <span className="text-[10px] text-brand-cyan mt-2 font-mono uppercase tracking-widest flex items-center gap-2">
+                      <div className="flex items-center gap-0.5 h-3">
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <motion.span
+                            key={i}
+                            className="w-0.5 bg-brand-cyan rounded-full"
+                            animate={{
+                              height: [4, 12, 4]
+                            }}
+                            transition={{
+                              duration: 0.8,
+                              repeat: Infinity,
+                              delay: i * 0.15,
+                              ease: "easeInOut"
+                            }}
+                          />
+                        ))}
+                      </div>
+                      Streaming Active...
                     </span>
                   </div>
                 </div>
@@ -219,21 +365,7 @@ export default function AIAssistant() {
             )}
 
             {isTyping && !streamingMessage && (
-              <div className="flex w-full justify-start">
-                <div className="flex gap-4 max-w-[85%] items-start">
-                  <div className="w-10 h-10 rounded-xl bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 flex items-center justify-center shrink-0 shadow-sm">
-                    <Bot size={20} />
-                  </div>
-                  <div className="flex flex-col items-start">
-                    <div className="bg-white/5 text-slate-200 rounded-2xl rounded-tl-none p-4 border border-white/10 shadow-sm">
-                      <div className="flex gap-2 items-center">
-                        <Loader2 className="w-3 h-3 text-brand-cyan animate-spin" />
-                        <span className="text-[10px] text-brand-cyan font-mono uppercase tracking-wider">AI is thinking...</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <AIThinkingIndicator stage={processingStage} />
             )}
           </div>
 

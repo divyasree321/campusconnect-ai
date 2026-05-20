@@ -3,17 +3,14 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, browserLocalPersistence, 
 import { initializeFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import fileConfig from '../../firebase-applet-config.json';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const metaEnv = (import.meta as any).env || {};
-
 const firebaseConfig = {
-  apiKey: metaEnv.VITE_FIREBASE_API_KEY || fileConfig.apiKey || '',
-  authDomain: metaEnv.VITE_FIREBASE_AUTH_DOMAIN || fileConfig.authDomain || '',
-  projectId: metaEnv.VITE_FIREBASE_PROJECT_ID || fileConfig.projectId || '',
-  storageBucket: metaEnv.VITE_FIREBASE_STORAGE_BUCKET || fileConfig.storageBucket || '',
-  messagingSenderId: metaEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || fileConfig.messagingSenderId || '',
-  appId: metaEnv.VITE_FIREBASE_APP_ID || fileConfig.appId || '',
-  firestoreDatabaseId: metaEnv.VITE_FIREBASE_FIRESTORE_DATABASE_ID || fileConfig.firestoreDatabaseId || '(default)'
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || fileConfig.apiKey || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || fileConfig.authDomain || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || fileConfig.projectId || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || fileConfig.storageBucket || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || fileConfig.messagingSenderId || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || fileConfig.appId || '',
+  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || fileConfig.firestoreDatabaseId || '(default)'
 };
 
 console.log('Configuring Firebase with Project ID:', firebaseConfig.projectId);

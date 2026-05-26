@@ -1,11 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, onAuthStateChanged, signOut as firebaseSignOut, updateProfile } from 'firebase/auth';
+import { 
+  User, 
+  onAuthStateChanged, 
+  signOut as firebaseSignOut, 
+  updateProfile,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword
+} from 'firebase/auth';
 import { auth, signInWithGoogle } from '../lib/firebase';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: () => Promise<void>;
+  loginWithEmail: (email: string, password: string) => Promise<User>;
+  signUpWithEmail: (email: string, password: string, displayName: string) => Promise<User>;
   logout: () => Promise<void>;
   updateUser: (name: string, photoURL: string) => Promise<void>;
 }
@@ -28,6 +37,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await signInWithGoogle();
   };
 
+  const loginWithEmail = async (email: string, password: string) => {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    setUser(result.user);
+    return result.user;
+  };
+
+  const signUpWithEmail = async (email: string, password: string, displayName: string) => {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(result.user, { displayName });
+    const updatedUser = auth.currentUser;
+    setUser(updatedUser ? { ...updatedUser } as User : result.user);
+    return updatedUser || result.user;
+  };
+
   const logout = async () => {
     await firebaseSignOut(auth);
   };
@@ -39,11 +62,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       photoURL: photoURL
     });
     // Manually refresh user state
-    setUser({ ...auth.currentUser });
+    setUser({ ...auth.currentUser } as User);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithEmail, signUpWithEmail, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
